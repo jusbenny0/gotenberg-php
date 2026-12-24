@@ -14,6 +14,27 @@ use Psr\Http\Message\RequestInterface;
 
 final class ChromiumScreenshotTest extends TestCase
 {
+    #[Test]
+    public function it_keeps_screenshot_inputs_local_to_each_request(): void
+    {
+        $builder = Gotenberg::chromium('https://my.url')->screenshot()
+            ->assets(Stream::string('style.css', 'body { color: red; }'))
+            ->outputFilename('screenshot');
+        $first   = $builder->html(Stream::string('first.html', '<p>First document</p>'));
+        $second  = $builder->url('https://example.com/second');
+
+        $this->assertRequest($first, '/forms/chromium/screenshot/html', files: [
+            ['files', 'index.html', '<p>First document</p>'],
+            ['files', 'style.css', 'body { color: red; }'],
+        ]);
+        $second->getBody()->rewind();
+        $this->assertRequest($second, '/forms/chromium/screenshot/url', [['url', 'https://example.com/second']], [
+            ['files', 'style.css', 'body { color: red; }'],
+        ]);
+        $this->assertSame('screenshot', $second->getHeaderLine('Gotenberg-Output-Filename'));
+        $this->assertStringNotContainsString('filename="index.html"', (string) $second->getBody());
+    }
+
     /**
      * @param Closure(): RequestInterface                                   $build
      * @param list<array{0: string, 1: string}>                             $values

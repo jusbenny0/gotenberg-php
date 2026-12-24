@@ -17,11 +17,48 @@ use Gotenberg\Test\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
+use RuntimeException;
 
 use function substr_count;
 
 final class ChromiumPdfTest extends TestCase
 {
+    #[Test]
+    public function it_keeps_subclass_state_and_discards_inputs_when_request_throws(): void
+    {
+        $builder = new class ('https://my.url') extends ChromiumPdf {
+            public int $attempts = 0;
+
+            protected function request(string $method = 'POST'): RequestInterface
+            {
+                if (++$this->attempts === 1) {
+                    throw new RuntimeException('Request failed');
+                }
+
+                return parent::request($method);
+            }
+        };
+
+        $builder->landscape();
+
+        try {
+            $builder->url('https://example.com/failed');
+            $this->fail('The first request should throw.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Request failed', $exception->getMessage());
+        }
+
+        $this->assertSame(1, $builder->attempts);
+        $request = $builder->url('https://example.com/next');
+
+        $this->assertSame(2, $builder->attempts);
+        $this->assertRequest($request, '/forms/chromium/convert/url', [
+            ['url', 'https://example.com/next'],
+            ['landscape', 'true'],
+        ]);
+        $this->assertStringNotContainsString('https://example.com/failed', (string) $request->getBody());
+    }
+
     /** @param Closure(ChromiumPdf, string): RequestInterface $build */
     #[Test]
     #[DataProvider('provideReusableBuilderRoutes')]

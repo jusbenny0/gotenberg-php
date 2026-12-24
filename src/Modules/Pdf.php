@@ -38,10 +38,12 @@ class Pdf
      */
     public function pipe(Stream ...$pdfs): RequestInterface
     {
-        $this->inputFiles(...$pdfs);
-        $this->endpoint = '/forms/pdf/pipe';
+        return $this->withTemporaryFormData(function () use ($pdfs): RequestInterface {
+            $this->inputFiles(...$pdfs);
+            $this->endpoint = '/forms/pdf/pipe';
 
-        return $this->request();
+            return $this->request();
+        });
     }
 
     /**
@@ -50,15 +52,25 @@ class Pdf
      */
     public function run(Stage $stage, Stream ...$pdfs): RequestInterface
     {
-        foreach ($stage->formFields() as $name => $value) {
-            $this->formValue($name, $value);
+        $merge          = $this->merge;
+        $stageFilenames = $this->stageFilenames;
+
+        try {
+            return $this->withTemporaryFormData(function () use ($stage, $pdfs): RequestInterface {
+                foreach ($stage->formFields() as $name => $value) {
+                    $this->formValue($name, $value);
+                }
+
+                $this->stageFiles($stage);
+                $this->inputFiles(...$pdfs);
+                $this->endpoint = '/forms/pdf/' . $stage->op;
+
+                return $this->request();
+            });
+        } finally {
+            $this->merge          = $merge;
+            $this->stageFilenames = $stageFilenames;
         }
-
-        $this->stageFiles($stage);
-        $this->inputFiles(...$pdfs);
-        $this->endpoint = '/forms/pdf/' . $stage->op;
-
-        return $this->request();
     }
 
     /**
@@ -68,7 +80,7 @@ class Pdf
      */
     public function info(Stream ...$pdfs): RequestInterface
     {
-        return $this->read('info', ...$pdfs);
+        return $this->read('info', $pdfs);
     }
 
     /**
@@ -77,7 +89,7 @@ class Pdf
      */
     public function metadata(Stream ...$pdfs): RequestInterface
     {
-        return $this->read('metadata', ...$pdfs);
+        return $this->read('metadata', $pdfs);
     }
 
     /**
@@ -86,7 +98,7 @@ class Pdf
      */
     public function bookmarks(Stream ...$pdfs): RequestInterface
     {
-        return $this->read('bookmarks', ...$pdfs);
+        return $this->read('bookmarks', $pdfs);
     }
 
     /**
@@ -95,7 +107,7 @@ class Pdf
      */
     public function attachments(Stream ...$pdfs): RequestInterface
     {
-        return $this->read('attachments', ...$pdfs);
+        return $this->read('attachments', $pdfs);
     }
 
     /**
@@ -104,11 +116,7 @@ class Pdf
      */
     public function form(string|null $pages, Stream ...$pdfs): RequestInterface
     {
-        if ($pages !== null) {
-            $this->formValue('pages', $pages);
-        }
-
-        return $this->read('form', ...$pdfs);
+        return $this->read('form', $pdfs, $pages === null ? [] : ['pages' => $pages]);
     }
 
     /**
@@ -120,19 +128,29 @@ class Pdf
      */
     public function validate(Profile|array $profile, Stream ...$pdfs): RequestInterface
     {
-        $this->formValue('profile', is_array($profile) ? json_encode($profile, JSON_THROW_ON_ERROR) : $profile->value);
+        $value = is_array($profile) ? json_encode($profile, JSON_THROW_ON_ERROR) : $profile->value;
 
-        return $this->read('validate', ...$pdfs);
+        return $this->read('validate', $pdfs, ['profile' => $value]);
     }
 
-    private function read(string $route, Stream ...$pdfs): RequestInterface
+    /**
+     * @param array<array-key, Stream> $pdfs
+     * @param array<string, string>    $fields
+     */
+    private function read(string $route, array $pdfs, array $fields = []): RequestInterface
     {
-        foreach ($pdfs as $pdf) {
-            $this->formFile($pdf);
-        }
+        return $this->withTemporaryFormData(function () use ($route, $pdfs, $fields): RequestInterface {
+            foreach ($fields as $name => $value) {
+                $this->formValue($name, $value);
+            }
 
-        $this->endpoint = '/forms/pdf/' . $route;
+            foreach ($pdfs as $pdf) {
+                $this->formFile($pdf);
+            }
 
-        return $this->request();
+            $this->endpoint = '/forms/pdf/' . $route;
+
+            return $this->request();
+        });
     }
 }

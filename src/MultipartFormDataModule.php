@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gotenberg;
 
+use Closure;
 use GuzzleHttp\Psr7\MultipartStream;
 use Psr\Http\Message\RequestInterface;
 
@@ -112,6 +113,22 @@ trait MultipartFormDataModule
             'filename' => $filename ?? $file->filename,
             'contents' => $file->stream,
         ];
+    }
+
+    /**
+     * Builds a request with temporary inputs on top of the configured form data.
+     *
+     * @param Closure(): RequestInterface $build
+     */
+    private function withTemporaryFormData(Closure $build): RequestInterface
+    {
+        $formData = $this->multipartFormData;
+
+        try {
+            return $build();
+        } finally {
+            $this->multipartFormData = $formData;
+        }
     }
 
     protected function request(string $method = 'POST'): RequestInterface
