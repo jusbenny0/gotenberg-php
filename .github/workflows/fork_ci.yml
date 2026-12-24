@@ -1,0 +1,29 @@
+name: Fork CI
+
+on:
+  push:
+    branches:
+      - ci/chromium-request-input-isolation
+
+permissions:
+  contents: read
+
+jobs:
+  all:
+    name: Composer checks on PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        php: ['8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: xdebug
+      - run: composer install --no-interaction --no-progress
+      - run: composer run all
+      - run: git diff --exit-code
