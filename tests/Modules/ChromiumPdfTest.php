@@ -8,6 +8,7 @@ use Closure;
 use Gotenberg\ConsoleMessageType;
 use Gotenberg\Gotenberg;
 use Gotenberg\Modules\ChromiumCookie;
+use Gotenberg\Modules\ChromiumPdf;
 use Gotenberg\PaperSize;
 use Gotenberg\SameSite;
 use Gotenberg\Stage;
@@ -17,8 +18,52 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
 
+use function substr_count;
+
 final class ChromiumPdfTest extends TestCase
 {
+    /** @param Closure(ChromiumPdf, string): RequestInterface $build */
+    #[Test]
+    #[DataProvider('provideReusableBuilderRoutes')]
+    public function it_keeps_inputs_local_to_each_request(Closure $build, string $inputPart): void
+    {
+        $builder = Gotenberg::chromium('https://my.url')->pdf()->landscape();
+        $first   = $build($builder, 'first-document');
+        $second  = $build($builder, 'second-document');
+
+        $firstBody  = $first->getBody()->getContents();
+        $secondBody = $second->getBody()->getContents();
+
+        $this->assertStringContainsString('first-document', $firstBody);
+        $this->assertStringNotContainsString('second-document', $firstBody);
+        $this->assertStringContainsString('second-document', $secondBody);
+        $this->assertStringNotContainsString('first-document', $secondBody);
+        $this->assertSame(1, substr_count($secondBody, $inputPart));
+        $this->assertContainsFormValue($this->sanitize($secondBody), 'landscape', 'true');
+    }
+
+    /** @return iterable<string, array{Closure(ChromiumPdf, string): RequestInterface, string}> */
+    public static function provideReusableBuilderRoutes(): iterable
+    {
+        yield 'url' => [
+            (static fn (ChromiumPdf $builder, string $name): RequestInterface => $builder->url('https://example.com/' . $name)),
+            'name="url"',
+        ];
+
+        yield 'html' => [
+            (static fn (ChromiumPdf $builder, string $name): RequestInterface => $builder->html(Stream::string('index.html', '<p>' . $name . '</p>'))),
+            'filename="index.html"',
+        ];
+
+        yield 'markdown' => [
+            (static fn (ChromiumPdf $builder, string $name): RequestInterface => $builder->markdown(
+                Stream::string('index.html', '<p>' . $name . '</p>'),
+                Stream::string($name . '.md', '# ' . $name),
+            )),
+            'filename="index.html"',
+        ];
+    }
+
     /**
      * @param Closure(): RequestInterface                                   $build
      * @param list<array{0: string, 1: string}>                             $values

@@ -255,9 +255,11 @@ trait ChromiumMultipartFormDataModule
      */
     public function url(string $url): RequestInterface
     {
-        $this->formValue('url', $url);
+        // Keep conversion inputs local to this request so the configuration can be reused.
+        $builder = clone $this;
+        $builder->formValue('url', $url);
 
-        return $this->route('url');
+        return $builder->route('url');
     }
 
     /**
@@ -269,11 +271,12 @@ trait ChromiumMultipartFormDataModule
      */
     public function html(Stream|null $index): RequestInterface
     {
+        $builder = clone $this;
         if ($index !== null) {
-            $this->formFile($index, filename: 'index.html');
+            $builder->formFile($index, filename: 'index.html');
         }
 
-        return $this->route('html');
+        return $builder->route('html');
     }
 
     /**
@@ -284,15 +287,16 @@ trait ChromiumMultipartFormDataModule
      */
     public function markdown(Stream|null $index, Stream ...$markdowns): RequestInterface
     {
+        $builder = clone $this;
         if ($index !== null) {
-            $this->formFile($index, filename: 'index.html');
+            $builder->formFile($index, filename: 'index.html');
         }
 
         foreach ($markdowns as $markdown) {
-            $this->formFile($markdown);
+            $builder->formFile($markdown);
         }
 
-        return $this->route('markdown');
+        return $builder->route('markdown');
     }
 
     abstract private function route(string $source): RequestInterface;
