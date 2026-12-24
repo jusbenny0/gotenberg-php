@@ -255,11 +255,11 @@ trait ChromiumMultipartFormDataModule
      */
     public function url(string $url): RequestInterface
     {
-        // Keep conversion inputs local to this request so the configuration can be reused.
-        $builder = clone $this;
-        $builder->formValue('url', $url);
+        return $this->withTemporaryFormData(function () use ($url): RequestInterface {
+            $this->formValue('url', $url);
 
-        return $builder->route('url');
+            return $this->route('url');
+        });
     }
 
     /**
@@ -271,12 +271,13 @@ trait ChromiumMultipartFormDataModule
      */
     public function html(Stream|null $index): RequestInterface
     {
-        $builder = clone $this;
-        if ($index !== null) {
-            $builder->formFile($index, filename: 'index.html');
-        }
+        return $this->withTemporaryFormData(function () use ($index): RequestInterface {
+            if ($index !== null) {
+                $this->formFile($index, filename: 'index.html');
+            }
 
-        return $builder->route('html');
+            return $this->route('html');
+        });
     }
 
     /**
@@ -287,16 +288,17 @@ trait ChromiumMultipartFormDataModule
      */
     public function markdown(Stream|null $index, Stream ...$markdowns): RequestInterface
     {
-        $builder = clone $this;
-        if ($index !== null) {
-            $builder->formFile($index, filename: 'index.html');
-        }
+        return $this->withTemporaryFormData(function () use ($index, $markdowns): RequestInterface {
+            if ($index !== null) {
+                $this->formFile($index, filename: 'index.html');
+            }
 
-        foreach ($markdowns as $markdown) {
-            $builder->formFile($markdown);
-        }
+            foreach ($markdowns as $markdown) {
+                $this->formFile($markdown);
+            }
 
-        return $builder->route('markdown');
+            return $this->route('markdown');
+        });
     }
 
     abstract private function route(string $source): RequestInterface;

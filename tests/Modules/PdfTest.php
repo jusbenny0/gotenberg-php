@@ -6,6 +6,7 @@ namespace Gotenberg\Test\Modules;
 
 use Closure;
 use Gotenberg\Gotenberg;
+use Gotenberg\Modules\Pdf;
 use Gotenberg\Permission;
 use Gotenberg\Profile;
 use Gotenberg\Stage;
@@ -18,6 +19,100 @@ use Psr\Http\Message\RequestInterface;
 
 final class PdfTest extends TestCase
 {
+    /** @param Closure(Pdf, Stream, bool): RequestInterface $build */
+    #[Test]
+    #[DataProvider('provideRepeatedRoutes')]
+    public function it_keeps_route_inputs_local_to_each_request(
+        Closure $build,
+        string $route,
+        string|null $oldField = null,
+    ): void {
+        $builder = Gotenberg::pdf('https://my.url')->password('secret');
+        $first   = $build($builder, Stream::string('first.pdf', 'First PDF'), true);
+        $second  = $build($builder, Stream::string('second.pdf', 'Second PDF'), false);
+
+        $this->assertRequest($first, '/forms/pdf/' . $route, [['password', 'secret']], [
+            ['files', 'first.pdf', 'First PDF'],
+        ]);
+        $this->assertRequest($second, '/forms/pdf/' . $route, [['password', 'secret']], [
+            ['files', 'second.pdf', 'Second PDF'],
+        ]);
+
+        $body = (string) $second->getBody();
+        $this->assertStringNotContainsString('filename="first.pdf"', $body);
+        if ($oldField === null) {
+            return;
+        }
+
+        $this->assertStringNotContainsString($oldField, $body);
+    }
+
+    /** @return iterable<string, array{Closure(Pdf, Stream, bool): RequestInterface, string, 2?: string}> */
+    public static function provideRepeatedRoutes(): iterable
+    {
+        foreach (['pipe', 'info', 'metadata', 'bookmarks', 'attachments'] as $route) {
+            yield $route => [
+                (static fn (Pdf $builder, Stream $pdf): RequestInterface => $builder->{$route}($pdf)),
+                $route,
+            ];
+        }
+
+        yield 'form' => [
+            (static fn (Pdf $builder, Stream $pdf, bool $first): RequestInterface => $builder->form($first ? '1-2' : null, $pdf)),
+            'form',
+            'name="pages"',
+        ];
+
+        yield 'validate' => [
+            (static fn (Pdf $builder, Stream $pdf, bool $first): RequestInterface => $builder->validate($first ? Profile::PdfA2b : Profile::PdfA3b, $pdf)),
+            'validate',
+            'PDF/A-2b',
+        ];
+    }
+
+    #[Test]
+    public function it_keeps_single_stage_fields_and_files_local_to_each_request(): void
+    {
+        $builder = Gotenberg::pdf('https://my.url')
+            ->stages(Stage::attach(Stream::string('appendix.txt', 'Appendix')));
+        $first   = $builder->run(
+            Stage::stampPdf(Stream::string('stamp.pdf', 'First stamp'), sourcePage: 2),
+            Stream::string('first.pdf', 'First PDF'),
+        );
+        $second  = $builder->run(
+            Stage::stampPdf(Stream::string('stamp.pdf', 'Second stamp')),
+            Stream::string('second.pdf', 'Second PDF'),
+        );
+
+        $this->assertRequest($first, '/forms/pdf/stamp-pdf', [['sourcePage', '2']], [
+            ['files', 'stamp.pdf', 'First stamp'],
+            ['files', 'first.pdf', 'First PDF'],
+        ]);
+        $second->getBody()->rewind();
+        $this->assertRequest($second, '/forms/pdf/stamp-pdf', files: [
+            ['files', 'stamp.pdf', 'Second stamp'],
+            ['files', 'second.pdf', 'Second PDF'],
+            ['files', 'appendix.txt', 'Appendix'],
+        ]);
+
+        $body = (string) $second->getBody();
+        $this->assertStringNotContainsString('First stamp', $body);
+        $this->assertStringNotContainsString('filename="first.pdf"', $body);
+        $this->assertStringNotContainsString('name="sourcePage"', $body);
+    }
+
+    #[Test]
+    public function it_keeps_single_stage_merge_ordering_local_to_each_request(): void
+    {
+        $builder = Gotenberg::pdf('https://my.url')->index(new DummyIndex());
+        $first   = $builder->run(Stage::merge(), Stream::string('first.pdf', 'First PDF'));
+        $second  = $builder->pipe(Stream::string('second.pdf', 'Second PDF'));
+
+        $this->assertRequest($first, '/forms/pdf/merge', files: [['files', '0_first.pdf', 'First PDF']]);
+        $this->assertRequest($second, '/forms/pdf/pipe', files: [['files', 'second.pdf', 'Second PDF']]);
+        $this->assertStringNotContainsString('filename="0_first.pdf"', (string) $second->getBody());
+    }
+
     /**
      * @param Closure(): RequestInterface                                   $build
      * @param list<array{0: string, 1: string}>                             $values

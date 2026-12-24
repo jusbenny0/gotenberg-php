@@ -21,6 +21,22 @@ use Psr\Http\Message\RequestInterface;
 
 final class LibreOfficeTest extends TestCase
 {
+    #[Test]
+    public function it_keeps_conversion_files_local_to_each_request(): void
+    {
+        $builder = Gotenberg::libreOffice('https://my.url')->landscape();
+        $first   = $builder->convert(Stream::string('first.docx', 'First document'));
+        $second  = $builder->convert(Stream::string('second.docx', 'Second document'));
+
+        $this->assertRequest($first, '/forms/libreoffice/convert', [['landscape', 'true']], [
+            ['files', 'first.docx', 'First document'],
+        ]);
+        $this->assertRequest($second, '/forms/libreoffice/convert', [['landscape', 'true']], [
+            ['files', 'second.docx', 'Second document'],
+        ]);
+        $this->assertStringNotContainsString('filename="first.docx"', (string) $second->getBody());
+    }
+
     /**
      * @param Closure(): RequestInterface                                   $build
      * @param list<array{0: string, 1: string}>                             $values

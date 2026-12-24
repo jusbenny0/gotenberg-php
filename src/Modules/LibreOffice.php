@@ -588,9 +588,11 @@ class LibreOffice
      */
     public function convert(Stream ...$files): RequestInterface
     {
-        $this->inputFiles(...$files);
-        $this->endpoint = '/forms/libreoffice/convert';
+        return $this->withTemporaryFormData(function () use ($files): RequestInterface {
+            $this->inputFiles(...$files);
+            $this->endpoint = '/forms/libreoffice/convert';
 
-        return $this->request();
+            return $this->request();
+        });
     }
 }
