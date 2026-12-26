@@ -47,6 +47,10 @@ final class ChromiumPdfTest extends TestCase
                 ->printBackground()
                 ->landscape()
                 ->scale(1.5)
+                ->deviceScaleFactor(2)
+                ->failOnMissingFonts()
+                ->timezone('Europe/Paris')
+                ->locale('fr-FR')
                 ->nativePages('1-5, 8')
                 ->header(Stream::string('my_header.html', 'Header content'))
                 ->footer(Stream::string('my_footer.html', 'Footer content'))
@@ -88,6 +92,10 @@ final class ChromiumPdfTest extends TestCase
                 ['printBackground', 'true'],
                 ['landscape', 'true'],
                 ['scale', '1.5'],
+                ['deviceScaleFactor', '2'],
+                ['failOnMissingFonts', 'true'],
+                ['timezone', 'Europe/Paris'],
+                ['locale', 'fr-FR'],
                 ['nativePages', '1-5, 8'],
                 ['omitBackground', 'true'],
                 ['waitDelay', '3s'],

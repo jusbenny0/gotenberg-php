@@ -124,6 +124,17 @@ class ChromiumPdf
     }
 
     /**
+     * Sets the screen pixels per CSS pixel the page sees: 2 picks the
+     * high-resolution images and draws sharper canvases.
+     */
+    public function deviceScaleFactor(float $factor): static
+    {
+        $this->formValue('deviceScaleFactor', $factor);
+
+        return $this;
+    }
+
+    /**
      * Sets the pages to print, in Chromium's syntax, e.g., "1-5, 8, 11-13".
      * The select stage picks pages after printing.
      */

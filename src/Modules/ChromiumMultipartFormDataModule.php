@@ -217,6 +217,39 @@ trait ChromiumMultipartFormDataModule
     }
 
     /**
+     * Forces Gotenberg to return a 409 Conflict response if the page uses fonts
+     * that neither the server nor the page provides.
+     */
+    public function failOnMissingFonts(bool $fail = true): static
+    {
+        $this->formValue('failOnMissingFonts', $fail);
+
+        return $this;
+    }
+
+    /**
+     * Sets the time zone the scripts of the page see, as an IANA name such as
+     * Europe/Paris.
+     */
+    public function timezone(string $timezone): static
+    {
+        $this->formValue('timezone', $timezone);
+
+        return $this;
+    }
+
+    /**
+     * Sets the language of the scripts of the page, for dates and numbers, and of
+     * the Accept-Language header, as a BCP 47 language tag such as fr-FR.
+     */
+    public function locale(string $locale): static
+    {
+        $this->formValue('locale', $locale);
+
+        return $this;
+    }
+
+    /**
      * Specifies whether Chromium skips waiting for its network to be idle.
      * Pass false for pages that fetch content after they load.
      */

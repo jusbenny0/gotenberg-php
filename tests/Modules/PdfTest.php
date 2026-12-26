@@ -66,6 +66,16 @@ final class PdfTest extends TestCase
             ],
         ];
 
+        yield 'pipe failing on a limit' => [
+            (static fn (): RequestInterface => Gotenberg::pdf('https://my.url')
+                ->failOnLimitReached()
+                ->stages(Stage::flattenTransparency())
+                ->pipe(Stream::string('report.pdf', 'Report content'))),
+            '/forms/pdf/pipe',
+            [['failOnLimitReached', 'true'], ['stages', '[{"op":"flatten-transparency"}]']],
+            [['files', 'report.pdf', 'Report content', 'application/pdf']],
+        ];
+
         yield 'pipe without merge keeps the names' => [
             (static fn (): RequestInterface => Gotenberg::pdf('https://my.url')
                 ->stages(Stage::splitEvery(1))
