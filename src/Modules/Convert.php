@@ -437,10 +437,12 @@ class Convert
      */
     public function documents(Stream ...$files): RequestInterface
     {
-        $this->inputFiles(...$files);
-        $this->endpoint = '/forms/convert';
+        return $this->withTemporaryFormData(function () use ($files): RequestInterface {
+            $this->inputFiles(...$files);
+            $this->endpoint = '/forms/convert';
 
-        return $this->request();
+            return $this->request();
+        });
     }
 
     /**
@@ -453,13 +455,15 @@ class Convert
      */
     public function html(Stream|null $index): RequestInterface
     {
-        if ($index !== null) {
-            $this->formFile($index, filename: 'index.html');
-        }
+        return $this->withTemporaryFormData(function () use ($index): RequestInterface {
+            if ($index !== null) {
+                $this->formFile($index, filename: 'index.html');
+            }
 
-        $this->endpoint = '/forms/convert/html';
+            $this->endpoint = '/forms/convert/html';
 
-        return $this->request();
+            return $this->request();
+        });
     }
 
     /**
@@ -470,16 +474,18 @@ class Convert
      */
     public function markdown(Stream|null $index, Stream ...$markdowns): RequestInterface
     {
-        if ($index !== null) {
-            $this->formFile($index, filename: 'index.html');
-        }
+        return $this->withTemporaryFormData(function () use ($index, $markdowns): RequestInterface {
+            if ($index !== null) {
+                $this->formFile($index, filename: 'index.html');
+            }
 
-        foreach ($markdowns as $markdown) {
-            $this->formFile($markdown);
-        }
+            foreach ($markdowns as $markdown) {
+                $this->formFile($markdown);
+            }
 
-        $this->endpoint = '/forms/convert/markdown';
+            $this->endpoint = '/forms/convert/markdown';
 
-        return $this->request();
+            return $this->request();
+        });
     }
 }

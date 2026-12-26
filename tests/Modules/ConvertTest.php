@@ -7,6 +7,7 @@ namespace Gotenberg\Test\Modules;
 use Closure;
 use Gotenberg\Gotenberg;
 use Gotenberg\Modules\ChromiumCookie;
+use Gotenberg\Modules\Convert;
 use Gotenberg\Pages;
 use Gotenberg\PaperSize;
 use Gotenberg\Stage;
@@ -19,6 +20,55 @@ use Psr\Http\Message\RequestInterface;
 
 final class ConvertTest extends TestCase
 {
+    /**
+     * @param Closure(Convert, string): RequestInterface $build
+     * @param list<string>                               $filenames
+     */
+    #[Test]
+    #[DataProvider('provideRepeatedRoutes')]
+    public function it_keeps_route_inputs_local_to_each_request(Closure $build, string $endpoint, array $filenames): void
+    {
+        $builder = Gotenberg::convert('https://my.url')->landscape();
+        $first   = $build($builder, 'First document');
+        $second  = $build($builder, 'Second document');
+
+        foreach (['First document' => $first, 'Second document' => $second] as $content => $request) {
+            $files = [];
+            foreach ($filenames as $filename) {
+                $files[] = ['files', $filename, $content];
+            }
+
+            $this->assertRequest($request, $endpoint, [['landscape', 'true']], $files);
+        }
+
+        $this->assertStringNotContainsString('First document', (string) $second->getBody());
+    }
+
+    /** @return iterable<string, array{Closure(Convert, string): RequestInterface, string, list<string>}> */
+    public static function provideRepeatedRoutes(): iterable
+    {
+        yield 'documents' => [
+            (static fn (Convert $builder, string $content): RequestInterface => $builder->documents(Stream::string('my.docx', $content))),
+            '/forms/convert',
+            ['my.docx'],
+        ];
+
+        yield 'html' => [
+            (static fn (Convert $builder, string $content): RequestInterface => $builder->html(Stream::string('my.html', $content))),
+            '/forms/convert/html',
+            ['index.html'],
+        ];
+
+        yield 'markdown' => [
+            (static fn (Convert $builder, string $content): RequestInterface => $builder->markdown(
+                Stream::string('my.html', $content),
+                Stream::string('my.md', $content),
+            )),
+            '/forms/convert/markdown',
+            ['index.html', 'my.md'],
+        ];
+    }
+
     /**
      * @param Closure(): RequestInterface                                   $build
      * @param list<array{0: string, 1: string}>                             $values
