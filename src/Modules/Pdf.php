@@ -33,6 +33,18 @@ class Pdf
     }
 
     /**
+     * Fails with a 400 when a render or flatten-transparency stage would draw a
+     * picture past a limit at a lower resolution, or leave it out. Without it, the
+     * Gotenberg-Warnings header says so.
+     */
+    public function failOnLimitReached(bool $fail = true): static
+    {
+        $this->formValue('failOnLimitReached', $fail);
+
+        return $this;
+    }
+
+    /**
      * Runs the stages set with stages() on the PDFs, in order.
      * Gotenberg returns the PDF, or a ZIP archive when several PDFs come out.
      */

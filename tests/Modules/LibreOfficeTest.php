@@ -65,7 +65,19 @@ final class LibreOfficeTest extends TestCase
                 ->updateIndexes(false)
                 ->showTrackedChanges()
                 ->failOnMissingFonts()
+                ->margins('2cm', 1, right: 0)
+                ->sheets('Budget', 2)
+                ->exportHiddenSheets()
+                ->fitToPagesWide(1)
+                ->fitToPagesTall(2)
+                ->repeatRows(3)
+                ->printGridlines()
+                ->printHeadings(false)
+                ->recalculate()
+                ->csvSeparators(';|')
+                ->csvDetectTypes(false)
                 ->downscaleImagesTo(3072)
+                ->failOnLimitReached()
                 ->pagesPerExport(10)
                 ->exportFormFields(false)
                 ->allowDuplicateFieldNames()
@@ -121,7 +133,21 @@ final class LibreOfficeTest extends TestCase
                 ['updateIndexes', 'false'],
                 ['showTrackedChanges', 'true'],
                 ['failOnMissingFonts', 'true'],
+                ['marginTop', '2cm'],
+                ['marginBottom', '1'],
+                ['marginRight', '0'],
+                ['sheets', '["Budget",2]'],
+                ['exportHiddenSheets', 'true'],
+                ['fitToPagesWide', '1'],
+                ['fitToPagesTall', '2'],
+                ['repeatRows', '3'],
+                ['printGridlines', 'true'],
+                ['printHeadings', 'false'],
+                ['recalculate', 'true'],
+                ['csvSeparators', ';|'],
+                ['csvDetectTypes', 'false'],
                 ['downscaleImagesTo', '3072'],
+                ['failOnLimitReached', 'true'],
                 ['pagesPerExport', '10'],
                 ['exportFormFields', 'false'],
                 ['allowDuplicateFieldNames', 'true'],

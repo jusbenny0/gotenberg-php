@@ -171,6 +171,12 @@ final class StageTest extends TestCase
             ['dedup' => 'true', 'subsetFonts' => 'false'],
         ];
 
+        yield 'optimize with lossy images' => [
+            (static fn (): Stage => Stage::optimize(imageQuality: 75, maxImageDpi: 150)),
+            '{"op":"optimize","imageQuality":75,"maxImageDpi":150}',
+            ['imageQuality' => '75', 'maxImageDpi' => '150'],
+        ];
+
         yield 'optimize without stream compression' => [
             (static fn (): Stage => Stage::optimize(compressStreams: false)),
             '{"op":"optimize","compressStreams":false}',
@@ -189,6 +195,12 @@ final class StageTest extends TestCase
             (static fn (): Stage => Stage::remediate([Profile::PdfA2b, Profile::PdfUa1], 'en-US', true, 'A chart')),
             '{"op":"remediate","profile":["PDF\/A-2b","PDF\/UA-1"],"language":"en-US","aggressive":true,"figureAltText":"A chart"}',
             ['profile' => '["PDF\/A-2b","PDF\/UA-1"]', 'language' => 'en-US', 'aggressive' => 'true', 'figureAltText' => 'A chart'],
+        ];
+
+        yield 'remediate with a title' => [
+            (static fn (): Stage => Stage::remediate(Profile::PdfUa1, 'en-US', title: 'Report')),
+            '{"op":"remediate","profile":"PDF\/UA-1","language":"en-US","title":"Report"}',
+            ['profile' => 'PDF/UA-1', 'language' => 'en-US', 'title' => 'Report'],
         ];
 
         yield 'remediate factur-x' => [

@@ -357,6 +357,8 @@ final readonly class Stage implements JsonSerializable
         bool|null $recompressImages = null,
         bool|null $subsetFonts = null,
         bool|null $compressStreams = null,
+        int|null $imageQuality = null,
+        int|null $maxImageDpi = null,
     ): self {
         return self::of('optimize', [
             'objectStreams' => $objectStreams,
@@ -364,6 +366,8 @@ final readonly class Stage implements JsonSerializable
             'recompressImages' => $recompressImages,
             'compressStreams' => $compressStreams,
             'subsetFonts' => $subsetFonts,
+            'imageQuality' => $imageQuality,
+            'maxImageDpi' => $maxImageDpi,
         ]);
     }
 
@@ -420,6 +424,7 @@ final readonly class Stage implements JsonSerializable
         Stream|null $xml = null,
         FacturXLevel|null $level = null,
         FacturXDocumentType|null $documentType = null,
+        string|null $title = null,
     ): self {
         return self::of('remediate', [
             'profile' => $profile,
@@ -429,6 +434,7 @@ final readonly class Stage implements JsonSerializable
             'xml' => $xml,
             'level' => $level,
             'documentType' => $documentType,
+            'title' => $title,
         ]);
     }
 

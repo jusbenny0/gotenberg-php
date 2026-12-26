@@ -49,8 +49,8 @@ use Gotenberg\Stream;
 
 // Converts Office documents to PDF.
 $response = Gotenberg::send(
-    Gotenberg::libreOffice($apiUrl)
-        ->convert(
+    Gotenberg::convert($apiUrl)
+        ->documents(
             Stream::path($pathToDocx),
             Stream::path($pathToXlsx)
         )
@@ -91,10 +91,13 @@ This package is organized around *modules*, namely:
 ```php
 use Gotenberg\Gotenberg;
 
-Gotenberg::chromium($apiUrl);
-Gotenberg::libreOffice($apiUrl);
-Gotenberg::pdf($apiUrl);
+Gotenberg::convert($apiUrl);     // Documents, HTML and Markdown, on every image.
+Gotenberg::chromium($apiUrl);    // URLs, pages that need JavaScript, screenshots.
+Gotenberg::libreOffice($apiUrl); // More than 100 formats, such as .doc and .rtf.
+Gotenberg::pdf($apiUrl);         // PDFs you already have.
 ```
+
+The `convert` module requires Gotenberg 9.17 or later. See [Choose a converter](https://gotenberg.dev/docs/convert/choose).
 
 Each of these modules offers a variety of methods to populate a *multipart/form-data* request.
 

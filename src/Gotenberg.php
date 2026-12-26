@@ -8,6 +8,7 @@ use Gotenberg\Exceptions\GotenbergApiErrored;
 use Gotenberg\Exceptions\NativeFunctionErrored;
 use Gotenberg\Exceptions\NoOutputFileInResponse;
 use Gotenberg\Modules\Chromium;
+use Gotenberg\Modules\Convert;
 use Gotenberg\Modules\LibreOffice;
 use Gotenberg\Modules\Pdf;
 use GuzzleHttp\Psr7\StreamWrapper;
@@ -28,6 +29,14 @@ final class Gotenberg
     public static function chromium(string $baseUrl): Chromium
     {
         return new Chromium($baseUrl);
+    }
+
+    /**
+     * Converts documents, HTML and Markdown without Chromium or LibreOffice.
+     */
+    public static function convert(string $baseUrl): Convert
+    {
+        return new Convert($baseUrl);
     }
 
     public static function libreOffice(string $baseUrl): LibreOffice

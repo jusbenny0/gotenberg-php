@@ -41,7 +41,9 @@ src/
     ChromiumScreenshot.php       Chromium screenshot builder
     ChromiumMultipartFormDataModule.php  Shared Chromium trait
     ChromiumCookie.php           Cookie value object
+    Convert.php                  Builder for the conversions without Chromium or LibreOffice
     LibreOffice.php              LibreOffice conversion builder
+    DocumentModule.php           Trait: options shared by Convert and LibreOffice
     Pdf.php                      PDF builder: pipe, single-stage routes, read routes
   Exceptions/                    Custom exceptions
   Stream.php                     File stream wrapper

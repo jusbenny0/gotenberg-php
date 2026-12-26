@@ -16,6 +16,7 @@ use Psr\Http\Message\RequestInterface;
 
 class LibreOffice
 {
+    use DocumentModule;
     use MultipartFormDataModule;
     use StagesModule;
 
@@ -67,11 +68,12 @@ class LibreOffice
     }
 
     /**
-     * Sets the paper orientation to landscape.
+     * Turns every page to landscape. With paperSize() and false, turns every page
+     * to portrait. Without it, each page keeps its orientation.
      */
-    public function landscape(): static
+    public function landscape(bool $landscape = true): static
     {
-        $this->formValue('landscape', true);
+        $this->formValue('landscape', $landscape);
 
         return $this;
     }
@@ -90,8 +92,8 @@ class LibreOffice
     }
 
     /**
-     * Puts each sheet of a spreadsheet on one page, hidden sheets included,
-     * regardless of its paper size and print ranges.
+     * Puts each sheet of a spreadsheet on one page, regardless of its paper size
+     * and print ranges.
      */
     public function singlePage(): static
     {
@@ -152,6 +154,18 @@ class LibreOffice
     public function downscaleImagesTo(int $pixels): static
     {
         $this->formValue('downscaleImagesTo', $pixels);
+
+        return $this;
+    }
+
+    /**
+     * Fails the conversion with a 400 when downscaleImagesTo() cannot shrink a
+     * picture. Without it, the picture stays as it is and the
+     * Gotenberg-Warnings header says so.
+     */
+    public function failOnLimitReached(bool $fail = true): static
+    {
+        $this->formValue('failOnLimitReached', $fail);
 
         return $this;
     }
@@ -252,7 +266,7 @@ class LibreOffice
     }
 
     /**
-     * Exports only the notes pages, with exportNotesPages.
+     * Exports only the notes pages. Impress documents only.
      */
     public function exportOnlyNotesPages(): static
     {
